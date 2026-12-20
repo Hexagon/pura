@@ -98,7 +98,8 @@ manifest.webmanifest  PWA manifest (icons in img/icons/, file_handlers, share_ta
 
 ### Files
 - `openFiles()` tries `Image.readFrames()` (GIF/APNG/multi-page TIFF → one layer per frame, using
-  `frameMetadata.left/top/delay`) and falls back to `Image.read()`.
+  `frameMetadata.left/top/delay`) and falls back to `Image.read()`. SVG is not decoded by cross-image:
+  `decodeFile()` detects it, asks for a size (`app.askSvgSize`, `#svgSizeModal`) and rasterizes it via `<img>` + canvas.
 - `encodeImage()` exports the flattened image, or one frame per visible layer for GIF/APNG/TIFF.
 - Add an export format by extending `FORMATS` in `file-io.js` and the `#saveFormat` select.
 - AVIF/HEIC encoding depends on the browser's canvas encoder; unsupported ones are disabled at startup.

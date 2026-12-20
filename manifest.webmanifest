@@ -20,7 +20,7 @@
         {
             "action": "/",
             "accept": {
-                "image/*": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif", ".heic", ".apng", ".ico", ".qoi", ".pcx", ".ppm", ".pgm", ".pbm", ".pam", ".dng"]
+                "image/*": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif", ".heic", ".apng", ".ico", ".qoi", ".pcx", ".ppm", ".pgm", ".pbm", ".pam", ".dng", ".svg"]
             }
         }
     ],

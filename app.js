@@ -1047,8 +1047,39 @@ function fileApp() {
         },
         saveState,
         fitToScreen,
-        toast: UI.toast
+        toast: UI.toast,
+        askSvgSize
     };
+}
+
+// Ask for the raster size of an SVG; resolves { width, height, stretch } or null when cancelled
+let svgSizeResolve = null;
+
+function askSvgSize(name, width, height) {
+    svgSizeResolve?.(null); // A newer request replaces one still open
+    $('svgSizeName').textContent = name;
+    $('svgWidth').value = width;
+    $('svgHeight').value = height;
+    $('svgSizeModal').dataset.aspect = width / height;
+    UI.showModal('svgSizeModal');
+    return new Promise(resolve => { svgSizeResolve = resolve; });
+}
+
+function closeSvgSize(result) {
+    UI.closeModal('svgSizeModal');
+    const resolve = svgSizeResolve;
+    svgSizeResolve = null;
+    resolve?.(result);
+}
+
+function applySvgSize() {
+    const width = parseInt($('svgWidth').value);
+    const height = parseInt($('svgHeight').value);
+    if (!(width > 0 && height > 0 && width <= 16384 && height <= 16384)) {
+        UI.toast('Width and height must be between 1 and 16384', 'error');
+        return;
+    }
+    closeSvgSize({ width, height, stretch: !$('svgAspect').checked });
 }
 
 function openFiles(files) {
@@ -1175,7 +1206,8 @@ function isTypingTarget(el) {
 
 const MODAL_CANCEL = {
     effectModal: () => Effects.cancelEffect(composeLayers, UI.closeModal),
-    textModal: () => { UI.closeModal('textModal'); state.pendingTextPosition = null; }
+    textModal: () => { UI.closeModal('textModal'); state.pendingTextPosition = null; },
+    svgSizeModal: () => closeSvgSize(null)
 };
 
 function handleModalKeys(e, modal) {
@@ -1503,6 +1535,14 @@ function setupEventListeners() {
     });
     on('applyImageDimensionsBtn', 'click', applyImageDimensions);
     on('cancelImageDimensionsBtn', 'click', () => UI.closeModal('imageDimensionsModal'));
+
+    // SVG import size
+    linkAspect('svgWidth', 'svgHeight', 'svgAspect', 'svgSizeModal');
+    on('svgAspect', 'change', (e) => {
+        if (e.target.checked) $('svgHeight').value = Math.max(1, Math.round($('svgWidth').value / $('svgSizeModal').dataset.aspect));
+    });
+    on('applySvgSizeBtn', 'click', applySvgSize);
+    on('cancelSvgSizeBtn', 'click', () => closeSvgSize(null));
 
     // Effects dialog
     on('effectSlider', 'input', () => Effects.updateEffectPreview(composeLayers));

@@ -576,6 +576,9 @@ input[type="color"]::-moz-color-swatch { border: none; border-radius: 5px; }
     margin-top: 6px;
 }
 
+/* Two buttons side by side must fit the 52px rail */
+.swatch-actions .mini-btn { width: 22px; }
+
 .mini-btn {
     width: 26px;
     height: 26px;
@@ -1448,6 +1451,7 @@ body:not(.no-workspace) .canvas-container {
     .metadata-delete-btn { opacity: 1; }
 
     .mini-btn { width: 36px; height: 36px; }
+    .swatch-actions .mini-btn { width: 22px; }
     .mini-btn .icon { width: 18px; height: 18px; }
     .layer-visibility { width: 34px; height: 34px; }
     .layer-item { padding: 7px 8px 7px 4px; }
