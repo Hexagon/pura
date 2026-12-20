@@ -17,7 +17,7 @@ A powerful, client-side image editor built with vanilla JavaScript and the [cros
 - **Adjustments & filters** with live preview: brightness, contrast, exposure, saturation, hue,
   box/gaussian blur, median, sharpen, threshold, posterize, pixelate, grayscale, sepia, invert, auto levels
 - **Image operations**: canvas resize with anchor, scale image, rotate/flip image or layer, resize layer
-- **Files**: open PNG, JPEG, WebP, GIF, APNG, TIFF, BMP, ICO, QOI, PCX, Netpbm, AVIF, HEIC; animated GIF/APNG
+- **Files**: open PNG, JPEG, WebP, GIF, APNG, TIFF, BMP, ICO, QOI, PCX, Netpbm, AVIF, HEIC, SVG (rasterized at a chosen size); animated GIF/APNG
   and multi-page TIFF open as layers and can be exported again; drag & drop and clipboard paste
 - **Workspaces**: multiple images in tabs, unsaved-change indicators, metadata editor
 - **View**: zoom to cursor (Ctrl+wheel), fit to window, space-drag panning, pixel-accurate zoom

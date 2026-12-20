@@ -40,10 +40,87 @@ function frameDuration(frame) {
     return frame.duration ?? frame.frameMetadata?.delay;
 }
 
+// ---------------------------------------------------------------------------
+// SVG: vector files are rasterized by the browser at a size the user picks
+// ---------------------------------------------------------------------------
+
+const SVG_DEFAULT_SIZE = 512;
+const MAX_SIZE = 16384;
+
+function isSvg(file, data) {
+    if (file.type === 'image/svg+xml' || /\.svgz?$/i.test(file.name || '')) return true;
+    const head = new TextDecoder().decode(data.subarray(0, 1024)).replace(/^\uFEFF/, '').trimStart();
+    return /^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head);
+}
+
+// Absolute length in CSS px, or undefined for missing/relative values (%, em, ...)
+function svgLength(value) {
+    const m = /^\s*([\d.]+(?:e[+-]?\d+)?)\s*(px|pt|pc|mm|cm|in)?\s*$/i.exec(value || '');
+    if (!m) return undefined;
+    const px = { px: 1, pt: 4 / 3, pc: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 }[(m[2] || 'px').toLowerCase()];
+    const n = parseFloat(m[1]) * px;
+    return n > 0 && Number.isFinite(n) ? n : undefined;
+}
+
+function parseSvg(data) {
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), 'image/svg+xml');
+    const root = doc.documentElement;
+    if (root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {
+        throw new Error('Invalid SVG file');
+    }
+    const vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const viewBox = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0 ? vb : null;
+    let width = svgLength(root.getAttribute('width'));
+    let height = svgLength(root.getAttribute('height'));
+    const ratio = viewBox ? viewBox[2] / viewBox[3] : (width && height ? width / height : 1);
+    if (width && !height) height = width / ratio;
+    else if (height && !width) width = height * ratio;
+    else if (!width && !height) {
+        width = viewBox ? viewBox[2] : SVG_DEFAULT_SIZE;
+        height = viewBox ? viewBox[3] : SVG_DEFAULT_SIZE;
+    }
+    // Without a viewBox, changing width/height would crop instead of scale
+    if (!viewBox) root.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    return { root, width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) };
+}
+
+function loadImage(url) {
+    return new Promise((resolve, reject) => {
+        const img = new window.Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('The browser could not render this SVG'));
+        img.src = url;
+    });
+}
+
+// Rasterize an SVG; returns an Image-like { width, height, data } or null if the user cancelled
+async function decodeSvg(file, data, app) {
+    const svg = parseSvg(data);
+    const size = await app.askSvgSize(file.name, svg.width, svg.height);
+    if (!size) return null;
+    const width = Math.min(MAX_SIZE, Math.max(1, Math.round(size.width)));
+    const height = Math.min(MAX_SIZE, Math.max(1, Math.round(size.height)));
+    svg.root.setAttribute('width', width);
+    svg.root.setAttribute('height', height);
+    if (size.stretch) svg.root.setAttribute('preserveAspectRatio', 'none');
+    const blob = new Blob([new XMLSerializer().serializeToString(svg.root)], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    try {
+        const img = await loadImage(url);
+        const canvas = createCanvas(width, height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
 // Decode a file, returning { width, height, frames, metadata } for multi-frame
-// files (GIF, APNG, multi-page TIFF) and a single Image otherwise
-async function decodeFile(file) {
+// files (GIF, APNG, multi-page TIFF), null if the user cancelled, and a single Image otherwise
+async function decodeFile(file, app) {
     const data = new Uint8Array(await file.arrayBuffer());
+    if (isSvg(file, data)) return decodeSvg(file, data, app);
     try {
         const multi = await Image.readFrames(data);
         if (multi.frames.length > 1) return multi;
@@ -61,7 +138,8 @@ export function openImage() {
 export async function openFiles(files, app) {
     for (const file of files) {
         try {
-            const image = await decodeFile(file);
+            const image = await decodeFile(file, app);
+            if (!image) continue;
             const frames = framesOf(image);
             const width = image.width || Math.max(...frames.map(f => f.width + frameOffset(f).x));
             const height = image.height || Math.max(...frames.map(f => f.height + frameOffset(f).y));
@@ -101,7 +179,8 @@ export function importAsLayer() {
 export async function importFilesAsLayers(files, state, app) {
     for (const file of files) {
         try {
-            const image = await decodeFile(file);
+            const image = await decodeFile(file, app);
+            if (!image) continue;
             const frames = framesOf(image);
             frames.forEach((frame, i) => {
                 const name = frames.length > 1 ? `${file.name} - Frame ${i + 1}` : file.name;

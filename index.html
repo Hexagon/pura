@@ -353,8 +353,8 @@
 
     <div class="toasts" id="toasts"></div>
 
-    <input type="file" id="fileInput" accept="image/*,.tif,.tiff,.heic,.avif,.apng,.qoi,.pcx,.ppm,.pgm,.pbm,.pam,.ico,.dng" multiple style="display: none;">
-    <input type="file" id="importLayerInput" accept="image/*,.tif,.tiff,.heic,.avif,.apng,.qoi,.pcx,.ppm,.pgm,.pbm,.pam,.ico,.dng" multiple style="display: none;">
+    <input type="file" id="fileInput" accept="image/*,.tif,.tiff,.heic,.avif,.apng,.qoi,.pcx,.ppm,.pgm,.pbm,.pam,.ico,.dng,.svg" multiple style="display: none;">
+    <input type="file" id="importLayerInput" accept="image/*,.tif,.tiff,.heic,.avif,.apng,.qoi,.pcx,.ppm,.pgm,.pbm,.pam,.ico,.dng,.svg" multiple style="display: none;">
 
     <!-- Modals -->
     <div id="newImageModal" class="modal">
@@ -517,6 +517,23 @@
             <div class="modal-buttons">
                 <button id="applyImageDimensionsBtn">Apply</button>
                 <button id="cancelImageDimensionsBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="svgSizeModal" class="modal">
+        <div class="modal-content">
+            <h2>Import SVG</h2>
+            <p class="hint" id="svgSizeName"></p>
+            <div class="field-row">
+                <label>Width: <input type="number" id="svgWidth" min="1" max="16384"></label>
+                <label>Height: <input type="number" id="svgHeight" min="1" max="16384"></label>
+            </div>
+            <label class="inline"><input type="checkbox" id="svgAspect" checked> Maintain aspect ratio</label>
+            <p class="hint">Vector images are rasterized to pixels at this size.</p>
+            <div class="modal-buttons">
+                <button id="applySvgSizeBtn">Import</button>
+                <button id="cancelSvgSizeBtn">Cancel</button>
             </div>
         </div>
     </div>
